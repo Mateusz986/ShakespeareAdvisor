@@ -1,6 +1,6 @@
 # Wykonali
 Mateusz Bąk 164610
-Wiktor Sadzkin 164146
+Wiktor Sadzki 164146
 
 
 # Which Shakespeare Play Should You See? (system regułowy w Drools)
