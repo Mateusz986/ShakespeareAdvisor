@@ -7,9 +7,9 @@ System ekspercki oparty na schemacie *"Which Shakespeare Play Should You See?"* 
 | Element | Wersja / Szczegóły |
 | :--- | :--- |
 | **Java** | JDK 11 |
-| **Drools / KIE** | 7.46.0.Final (pobierane przez Mavena, patrz `pom.xml`) |
+| **Drools / KIE** | 7.46.0.Final |
 | **Budowanie** | Maven (projekt Eclipse z obsługą m2e) |
-| **Eclipse IDE** | _uzupełnić: wersja Eclipse użyta przy projekcie_ |
+| **Eclipse IDE** | 2023-09 |
 
 Wszystkie zależności ogarnia Maven – nie trzeba ręcznie dorzucać żadnych zewnętrznych JAR-ów.
 
@@ -24,12 +24,6 @@ Alternatywnie z terminala:
 mvn compile exec:java -Dexec.mainClass=shakespeare.Main
 ```
 
-**Testy automatyczne (przejście wszystkich ścieżek):**
-```bash
-mvn test
-```
-*(lub `Run As > JUnit Test` na klasie `DialogueExplorationTest`)* – test symuluje użytkownika bez odpalania okienek i przeklikuje **wszystkie** możliwe kombinacje dialogów. Sprawdza przy tym, czy baza wiedzy poprawnie się kompiluje, czy żadna ścieżka nie wpada w ślepy zaułek, czy da się dojść do każdej z 35 sztuk oraz czy opcja „Start again” poprawnie resetuje stan.
-
 ## Architektura i przepływ sterowania
 
 ```mermaid
@@ -43,7 +37,7 @@ flowchart TD
         VerdictRule --> Verdict["Fakt: Verdict (35 sztuk)"]
     end
 
-    subgraph Java["Warstwa prezentacji (Swing / Test)"]
+    subgraph Java["Warstwa prezentacji (Swing)"]
         View["QuestionnaireView<br/>(SwingQuestionnaireView)"]
     end
 
