@@ -1,3 +1,8 @@
+# Wykonali
+Mateusz Bąk 164610
+Wiktor Sadzkin 164146
+
+
 # Which Shakespeare Play Should You See? (system regułowy w Drools)
 
 System ekspercki oparty na schemacie *"Which Shakespeare Play Should You See?"* (Mya Gosling, goodticklebrain.com, © 2016). Aplikacja przeprowadza użytkownika przez serię pytań – reguły w Drools na bieżąco analizują dotychczasowe odpowiedzi i dobierają kolejne kroki, aż trafią na konkretną sztukę Szekspira do polecenia.
