@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<kmodule xmlns="http://www.drools.org/xsd/kmodule">
-    <kbase name="ShakespeareKB" packages="shakespeare.kb">
-        <ksession name="ShakespeareKS"/>
-    </kbase>
-</kmodule>
