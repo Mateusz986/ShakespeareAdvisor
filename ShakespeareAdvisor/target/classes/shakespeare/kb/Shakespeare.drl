@@ -1,0 +1,737 @@
+package shakespeare.kb;
+
+import java.util.Arrays;
+import org.kie.api.runtime.KieRuntime;
+import shakespeare.ui.QuestionnaireView;
+import shakespeare.ui.ScreenContent;
+
+global QuestionnaireView ui;
+
+
+// 1. Types
+
+declare enum Caption
+    WINDOW_TITLE( "Which Shakespeare Play Should You See?" ),
+    CONFIRM( "Next" );
+
+    text : String;
+end
+
+declare enum ChoiceType
+    RADIO_BUTTONS( "exactly one answer" ),
+    CHECK_BOXES( "any number of answers" );
+
+    description : String;
+end
+
+declare enum Question
+    WHAT_TO_DO( "What do you want to do?" ),
+    MURDER_AND_CANNIBALISM( "Do you find murder, dismemberment, and cannibalism..." ),
+    CROSS_DRESSING( "Cross-dressing: Yea or Nay?" ),
+    TWINS( "Twins?" ),
+    HOW_ABOUT_TWINS( "How about twins?" ),
+    SET_IN_A_FOREST( "Can it be set in a forest?" ),
+    WHO_IS_IN_THE_FOREST( "Who is in the forest?" ),
+    HOW_ABOUT_MAGIC( "Picky picky. How about magic?" ),
+    WHAT_KIND_OF_MAGIC( "What kind of magic do you like?" ),
+    HOW_DO_YOU_LIKE_YOUR_LOVERS( "Wow, you're a tough crowd. How do you like your lovers?" ),
+    VIOLENTLY_QUARRELSOME( "Violently quarrelsome?" ),
+    NUN_INVOLVED( "Is there a nun involved?" ),
+    OPINION_ON_REVENGE( "What's your opinion on revenge?" ),
+    DEATH_TOLL( "How do you like your death tolls?" ),
+    MOST_IMPORTANT( "What is the most important to you?" ),
+    BEST_TYPE_OF_LOVE( "Which is the best type of love?" ),
+    PICK_A_PARENT( "Pick a parent." ),
+    WORK_BEST_WITH( "Who do you work best with?" ),
+    ENGLISH_HISTORY( "Isn't English history awesome???" ),
+    EXCOMMUNICATION( "Is excommunication exciting?" ),
+    EXCOMMUNICATION_TRUST_ME( "No, it really is. Trust me. Is excommunication exciting?" ),
+    TIME_AVAILABLE( "How much time do you have?" ),
+    GOOD_GUYS_OR_BAD_BOYS( "Do you like good guys or bad boys?" ),
+    WHICH_DO_YOU_PREFER( "Which do you prefer?" ),
+    NOTHING_APPEALS( "Still nothing for you? Then what do you really want?" ),
+    VERDICT( "You should see..." );
+
+    text : String;
+end
+
+declare enum Answer
+    TAKE_A_NAP( "Take a nap" ),
+    LAUGH( "Laugh" ),
+    CRY( "Cry" ),
+    WATCH_SWORD_FIGHTS( "Watch guys run around with swords" ),
+    ALL_OF_THE_ABOVE( "All of the above" ),
+    DISTURBING( "Disturbing?" ),
+    HILARIOUS( "Hilarious?" ),
+    CROSS_DRESSING_YEA( "Yea!" ),
+    CROSS_DRESSING_NAY( "Nay." ),
+    TWINS_ARE_AWESOME( "Twins are awesome." ),
+    NO_TWINS( "No! No twins!" ),
+    LOVE_FORESTS( "Oooh, yes, I love forests." ),
+    CITY_INSTEAD( "Why not in a city, for a change?" ),
+    SHEPHERDS( "Shepherds." ),
+    BANDITS( "Bandits." ),
+    TWINS_HOW_CONTRIVED( "How contrived." ),
+    TWINS_SOUND_FUN( "Sounds like fun!" ),
+    LOVE_MAGIC( "Oooo, I love magic!" ),
+    NO_SUCH_THING_AS_MAGIC( "There's no such thing." ),
+    ILLUSION( "Illusion!" ),
+    FAIRIES( "Fairies!" ),
+    MIRACLES( "Miracles!" ),
+    OVER_EDUCATED( "Over-educated." ),
+    QUARRELSOME( "Quarrelsome." ),
+    RELUCTANT( "Reluctant." ),
+    MARRIED( "Married." ),
+    JUST_ARGUMENTATIVE( "No, just argumentative." ),
+    BRING_IT_ON( "Bring it on!" ),
+    MAYBE_A_NUN( "...maybe?" ),
+    NO_NUN( "What? No! That's weird!" ),
+    REVENGE_IS_THE_BEST( "It's the best!" ),
+    REVENGE_IS_POINTLESS( "It's pointless." ),
+    DEATH_TOLL_HIGH( "High! Bring on the bloodbath!" ),
+    DEATH_TOLL_MODERATE( "Moderate, with a side of angst." ),
+    DEATH_TOLL_VERY_LOW( "Very low. I'm squeamish." ),
+    LOVE( "Love." ),
+    FAMILY( "Family." ),
+    POWER( "Power." ),
+    IMMATURE_LOVE( "Stupid immature love" ),
+    MATURE_LOVE( "Stupid mature love" ),
+    JEALOUS_OBSESSION( "Jealous obsession" ),
+    MUM( "Mum." ),
+    DAD( "Dad." ),
+    FRIENDS( "Friends." ),
+    SIGNIFICANT_OTHER( "Significant other." ),
+    EVERYONE_HATES_ME( "Everyone hates me." ),
+    HISTORY_REALLY_IS_AWESOME( "It really is!" ),
+    HISTORY_DUNNO( "Um, I dunno..." ),
+    PREFER_THE_CLASSICS( "Eh, I prefer the classics." ),
+    EXCOMMUNICATION_EXCITING( "Wow! Is it ever!" ),
+    EXCOMMUNICATION_BORING( "Booooring." ),
+    JUST_A_FEW_HOURS( "Just a few hours." ),
+    ALL_WEEK( "I'm here all week!" ),
+    GOOD_GUYS( "Good guys." ),
+    BAD_BOYS( "Bad boys." ),
+    COMING_OF_AGE( "Coming of age journeys." ),
+    LOTS_OF_BATTLES( "Just lots and lots of battles." ),
+    SHIPWRECKS_AND_PIRATES( "I just want a nice story with shipwrecks and pirates and prostitutes in it." ),
+    CHAUCER_Y( "All this is a bit modern for me. Do you have anything more Chaucer-y?" ),
+    START_AGAIN( "Start again" ),
+    NOT_CONVINCED( "None of these suits me" ),
+    QUIT( "Quit" );
+
+    text : String;
+end
+
+declare enum Play
+    HENRY_VIII( "Henry VIII", "A slow, stately pageant of the Tudor court, and the play during which the Globe theatre burned down in 1613." ),
+    CYMBELINE( "Cymbeline", "Disguises, a wager on a wife's fidelity, a headless villain and Jupiter on an eagle: a bit of everything." ),
+    TROILUS_AND_CRESSIDA( "Troilus and Cressida", "The Trojan War seen through a cynical lens, where the heroes are petty and love fades fast." ),
+    TITUS_ANDRONICUS( "Titus Andronicus", "Shakespeare's bloodiest revenge tragedy, including a pie baked from the villains' sons." ),
+    HAMLET( "Hamlet", "A Danish prince, a ghost, and a revenge delayed by a great deal of thinking." ),
+    TIMON_OF_ATHENS( "Timon of Athens", "A generous lord is ruined by false friends and turns into a bitter hermit." ),
+    KING_JOHN( "King John", "Medieval English politics, a quarrel with the Pope and an excommunicated king." ),
+    HENRY_V( "Henry V", "A young king, the St Crispin's Day speech and the victory at Agincourt." ),
+    RICHARD_III( "Richard III", "A charismatic, scheming villain murders his way to the throne." ),
+    HENRY_IV( "Henry IV, Parts 1 & 2", "Prince Hal grows up between tavern jokes with Falstaff and the battlefield." ),
+    HENRY_VI( "Henry VI, Parts 1, 2, & 3", "The Wars of the Roses in three plays: battles, rebellions and a king who cannot hold his realm together." ),
+    THE_COMEDY_OF_ERRORS( "The Comedy of Errors", "Two sets of identical twins, separated at birth, cause one very confusing day." ),
+    TWELFTH_NIGHT( "Twelfth Night", "Shipwrecked twins, a woman disguised as a man, and a love triangle that goes delightfully wrong." ),
+    THE_TEMPEST( "The Tempest", "A magician on an island raises a storm to get his revenge, and ends up choosing forgiveness." ),
+    A_MIDSUMMER_NIGHTS_DREAM( "A Midsummer Night's Dream", "Lovers, fairies and a weaver with a donkey's head in an enchanted wood." ),
+    THE_WINTERS_TALE( "The Winter's Tale", "A king's jealousy destroys his family; sixteen years later a statue comes to life." ),
+    THE_MERCHANT_OF_VENICE( "The Merchant of Venice", "A loan with a pound of flesh as security, and a clever heiress named Portia." ),
+    LOVES_LABOURS_LOST( "Love's Labour's Lost", "Four young men swear off women to study, and fall in love almost immediately." ),
+    AS_YOU_LIKE_IT( "As You Like It", "Exiles and lovers flee to the Forest of Arden, where Rosalind disguises herself as a boy." ),
+    THE_TWO_GENTLEMEN_OF_VERONA( "The Two Gentlemen of Verona", "Best friends, a love triangle, outlaws in a forest and a dog named Crab." ),
+    THE_TAMING_OF_THE_SHREW( "The Taming of the Shrew", "Petruchio sets out to tame sharp-tongued Katherina, in a comedy that still divides audiences." ),
+    MUCH_ADO_ABOUT_NOTHING( "Much Ado About Nothing", "Beatrice and Benedick spar their way into love while a villain plots against Hero." ),
+    MEASURE_FOR_MEASURE( "Measure for Measure", "A duke in disguise, a novice nun, and a strict deputy with a hypocritical streak." ),
+    ALLS_WELL_THAT_ENDS_WELL( "All's Well That Ends Well", "Helena pursues a reluctant husband and wins him with a clever bed trick." ),
+    THE_MERRY_WIVES_OF_WINDSOR( "The Merry Wives of Windsor", "Falstaff tries to seduce two married women, who outwit him together." ),
+    ROMEO_AND_JULIET( "Romeo and Juliet", "Young lovers from feuding families, and a very bad few days in Verona." ),
+    ANTONY_AND_CLEOPATRA( "Antony and Cleopatra", "A Roman general and the Queen of Egypt choose passion over empire." ),
+    OTHELLO( "Othello", "Iago poisons a general's mind with jealousy until he destroys the wife he loves." ),
+    CORIOLANUS( "Coriolanus", "A proud Roman soldier, shaped by his formidable mother, turns against his own city." ),
+    KING_LEAR( "King Lear", "An aging king divides his kingdom among his daughters and loses everything." ),
+    JULIUS_CAESAR( "Julius Caesar", "Friends conspire to assassinate Caesar for the good of Rome, with disastrous results." ),
+    MACBETH( "Macbeth", "A Scottish general and his wife murder their way to the crown after a prophecy from three witches." ),
+    RICHARD_II( "Richard II", "A poetic king loses his crown to the cousin he banished, and gives beautiful speeches about it." ),
+    PERICLES( "Pericles, Prince of Tyre", "A prince wanders the Mediterranean through storms, pirates and a brothel, and finds his lost family." ),
+    THE_TWO_NOBLE_KINSMEN( "The Two Noble Kinsmen", "Two cousins fall for the same woman in a tale taken from Chaucer (co-written with John Fletcher)." );
+
+    title : String;
+    blurb : String;
+end
+
+declare GuiState
+    question    : Question;
+    headline    : String;
+    details     : String;
+    options     : java.util.List;
+    choice      : ChoiceType;
+    preselected : Answer;
+    selection   : java.util.List;
+end
+
+declare Reply
+    question : Question;
+    answer   : Answer;
+end
+
+// A conclusion reached by the rules of section 4.
+declare Verdict
+    play : Play;
+end
+
+// 2. Functions
+
+// Builds the description of a radio.
+function GuiState radioScreen( Question question, java.util.List options ) {
+    GuiState screen = new GuiState();
+    screen.setQuestion( question );
+    screen.setOptions( options );
+    screen.setChoice( ChoiceType.RADIO_BUTTONS );
+    return screen;
+}
+
+// Builds a conclusion fact.
+function Verdict verdictOf( Play play ) {
+    Verdict verdict = new Verdict();
+    verdict.setPlay( play );
+    return verdict;
+}
+
+// Hands one screen to the Java GUI
+function java.util.List showScreen( GuiState state, QuestionnaireView view ) {
+    java.util.List optionTexts = new java.util.ArrayList();
+    for ( Object option : state.getOptions() ) {
+        optionTexts.add( ( (Answer) option ).getText() );
+    }
+    ScreenContent content = new ScreenContent(
+            Caption.WINDOW_TITLE.getText(),
+            state.getQuestion().getText(),
+            state.getHeadline(),
+            state.getDetails(),
+            optionTexts,
+            state.getChoice() == ChoiceType.CHECK_BOXES,
+            state.getOptions().indexOf( state.getPreselected() ),
+            Caption.CONFIRM.getText() );
+    int[] picked = view.show( content );
+    java.util.List selection = new java.util.ArrayList();
+    for ( int index : picked ) {
+        selection.add( state.getOptions().get( index ) );
+    }
+    return selection;
+}
+
+// Forgets everything that has been said so far
+function void forgetEverything( KieRuntime runtime ) {
+    java.util.List handles = new java.util.ArrayList( runtime.getFactHandles() );
+    for ( Object handle : handles ) {
+        runtime.delete( (org.kie.api.runtime.rule.FactHandle) handle );
+    }
+}
+
+// 3. Dialogue rules
+
+// Opening question
+rule "Ask what to do"
+when
+    not Reply( question == Question.WHAT_TO_DO )
+then
+    insert( radioScreen( Question.WHAT_TO_DO,
+            Arrays.asList( Answer.TAKE_A_NAP, Answer.LAUGH, Answer.CRY, Answer.WATCH_SWORD_FIGHTS, Answer.ALL_OF_THE_ABOVE ) ) );
+end
+
+rule "Ask murder and cannibalism"
+when
+    Reply( answer == Answer.LAUGH )
+then
+    insert( radioScreen( Question.MURDER_AND_CANNIBALISM,
+            Arrays.asList( Answer.DISTURBING, Answer.HILARIOUS ) ) );
+end
+
+rule "Ask cross dressing"
+when
+    Reply( answer == Answer.DISTURBING )
+then
+    insert( radioScreen( Question.CROSS_DRESSING,
+            Arrays.asList( Answer.CROSS_DRESSING_YEA, Answer.CROSS_DRESSING_NAY ) ) );
+end
+
+rule "Ask twins"
+when
+    Reply( answer == Answer.CROSS_DRESSING_YEA )
+then
+    insert( radioScreen( Question.TWINS,
+            Arrays.asList( Answer.TWINS_ARE_AWESOME, Answer.NO_TWINS ) ) );
+end
+
+rule "Ask how about twins"
+when
+    Reply( answer == Answer.CROSS_DRESSING_NAY )
+then
+    insert( radioScreen( Question.HOW_ABOUT_TWINS,
+            Arrays.asList( Answer.TWINS_HOW_CONTRIVED, Answer.TWINS_SOUND_FUN ) ) );
+end
+
+rule "Ask set in a forest"
+when
+    Reply( answer == Answer.NO_TWINS )
+then
+    insert( radioScreen( Question.SET_IN_A_FOREST,
+            Arrays.asList( Answer.LOVE_FORESTS, Answer.CITY_INSTEAD ) ) );
+end
+
+rule "Ask who is in the forest"
+when
+    Reply( answer == Answer.LOVE_FORESTS )
+then
+    insert( radioScreen( Question.WHO_IS_IN_THE_FOREST,
+            Arrays.asList( Answer.SHEPHERDS, Answer.BANDITS ) ) );
+end
+
+rule "Ask how about magic"
+when
+    Reply( answer == Answer.TWINS_HOW_CONTRIVED )
+then
+    insert( radioScreen( Question.HOW_ABOUT_MAGIC,
+            Arrays.asList( Answer.LOVE_MAGIC, Answer.NO_SUCH_THING_AS_MAGIC ) ) );
+end
+
+rule "Ask what kind of magic"
+when
+    Reply( answer == Answer.LOVE_MAGIC )
+then
+    insert( radioScreen( Question.WHAT_KIND_OF_MAGIC,
+            Arrays.asList( Answer.ILLUSION, Answer.FAIRIES, Answer.MIRACLES ) ) );
+end
+
+rule "Ask how do you like your lovers"
+when
+    Reply( answer == Answer.NO_SUCH_THING_AS_MAGIC )
+then
+    insert( radioScreen( Question.HOW_DO_YOU_LIKE_YOUR_LOVERS,
+            Arrays.asList( Answer.OVER_EDUCATED, Answer.QUARRELSOME, Answer.RELUCTANT, Answer.MARRIED ) ) );
+end
+
+rule "Ask violently quarrelsome"
+when
+    Reply( answer == Answer.QUARRELSOME )
+then
+    insert( radioScreen( Question.VIOLENTLY_QUARRELSOME,
+            Arrays.asList( Answer.JUST_ARGUMENTATIVE, Answer.BRING_IT_ON ) ) );
+end
+
+rule "Ask nun involved"
+when
+    Reply( answer == Answer.RELUCTANT )
+then
+    insert( radioScreen( Question.NUN_INVOLVED,
+            Arrays.asList( Answer.MAYBE_A_NUN, Answer.NO_NUN ) ) );
+end
+
+rule "Ask opinion on revenge"
+when
+    Reply( answer == Answer.CRY )
+then
+    insert( radioScreen( Question.OPINION_ON_REVENGE,
+            Arrays.asList( Answer.REVENGE_IS_THE_BEST, Answer.REVENGE_IS_POINTLESS ) ) );
+end
+
+rule "Ask death toll"
+when
+    Reply( answer == Answer.REVENGE_IS_THE_BEST )
+then
+    insert( radioScreen( Question.DEATH_TOLL,
+            Arrays.asList( Answer.DEATH_TOLL_HIGH, Answer.DEATH_TOLL_MODERATE, Answer.DEATH_TOLL_VERY_LOW ) ) );
+end
+
+rule "Ask most important"
+when
+    Reply( answer == Answer.REVENGE_IS_POINTLESS )
+then
+    insert( radioScreen( Question.MOST_IMPORTANT,
+            Arrays.asList( Answer.LOVE, Answer.FAMILY, Answer.POWER ) ) );
+end
+
+rule "Ask best type of love"
+when
+    Reply( answer == Answer.LOVE )
+then
+    insert( radioScreen( Question.BEST_TYPE_OF_LOVE,
+            Arrays.asList( Answer.IMMATURE_LOVE, Answer.MATURE_LOVE, Answer.JEALOUS_OBSESSION ) ) );
+end
+
+rule "Ask pick a parent"
+when
+    Reply( answer == Answer.FAMILY )
+then
+    insert( radioScreen( Question.PICK_A_PARENT,
+            Arrays.asList( Answer.MUM, Answer.DAD ) ) );
+end
+
+rule "Ask work best with"
+when
+    Reply( answer == Answer.POWER )
+then
+    insert( radioScreen( Question.WORK_BEST_WITH,
+            Arrays.asList( Answer.FRIENDS, Answer.SIGNIFICANT_OTHER, Answer.EVERYONE_HATES_ME ) ) );
+end
+
+rule "Ask english history"
+when
+    Reply( answer == Answer.WATCH_SWORD_FIGHTS )
+then
+    insert( radioScreen( Question.ENGLISH_HISTORY,
+            Arrays.asList( Answer.HISTORY_REALLY_IS_AWESOME, Answer.HISTORY_DUNNO, Answer.PREFER_THE_CLASSICS ) ) );
+end
+
+rule "Ask excommunication"
+when
+    Reply( answer == Answer.HISTORY_REALLY_IS_AWESOME )
+then
+    insert( radioScreen( Question.EXCOMMUNICATION,
+            Arrays.asList( Answer.EXCOMMUNICATION_EXCITING, Answer.EXCOMMUNICATION_BORING ) ) );
+end
+
+rule "Ask excommunication trust me"
+when
+    Reply( answer == Answer.HISTORY_DUNNO )
+then
+    insert( radioScreen( Question.EXCOMMUNICATION_TRUST_ME,
+            Arrays.asList( Answer.EXCOMMUNICATION_EXCITING, Answer.EXCOMMUNICATION_BORING ) ) );
+end
+
+rule "Ask time available"
+when
+    Reply( answer == Answer.EXCOMMUNICATION_BORING )
+then
+    insert( radioScreen( Question.TIME_AVAILABLE,
+            Arrays.asList( Answer.JUST_A_FEW_HOURS, Answer.ALL_WEEK ) ) );
+end
+
+rule "Ask good guys or bad boys"
+when
+    Reply( answer == Answer.JUST_A_FEW_HOURS )
+then
+    insert( radioScreen( Question.GOOD_GUYS_OR_BAD_BOYS,
+            Arrays.asList( Answer.GOOD_GUYS, Answer.BAD_BOYS ) ) );
+end
+
+rule "Ask which do you prefer"
+when
+    Reply( answer == Answer.ALL_WEEK )
+then
+    insert( radioScreen( Question.WHICH_DO_YOU_PREFER,
+            Arrays.asList( Answer.COMING_OF_AGE, Answer.LOTS_OF_BATTLES ) ) );
+end
+
+rule "Ask nothing appeals"
+when
+    Reply( answer == Answer.NOT_CONVINCED )
+then
+    insert( radioScreen( Question.NOTHING_APPEALS,
+            Arrays.asList( Answer.SHIPWRECKS_AND_PIRATES, Answer.CHAUCER_Y ) ) );
+end
+
+// 4. Verdict
+
+rule "Verdict HENRY_VIII after TAKE_A_NAP"
+when
+    Reply( answer == Answer.TAKE_A_NAP )
+then
+    insert( verdictOf( Play.HENRY_VIII ) );
+end
+
+rule "Verdict CYMBELINE after ALL_OF_THE_ABOVE"
+when
+    Reply( answer == Answer.ALL_OF_THE_ABOVE )
+then
+    insert( verdictOf( Play.CYMBELINE ) );
+end
+
+rule "Verdict TROILUS_AND_CRESSIDA after PREFER_THE_CLASSICS"
+when
+    Reply( answer == Answer.PREFER_THE_CLASSICS )
+then
+    insert( verdictOf( Play.TROILUS_AND_CRESSIDA ) );
+end
+
+rule "Verdict TITUS_ANDRONICUS after HILARIOUS"
+when
+    Reply( answer == Answer.HILARIOUS )
+then
+    insert( verdictOf( Play.TITUS_ANDRONICUS ) );
+end
+
+rule "Verdict TITUS_ANDRONICUS after DEATH_TOLL_HIGH"
+when
+    Reply( answer == Answer.DEATH_TOLL_HIGH )
+then
+    insert( verdictOf( Play.TITUS_ANDRONICUS ) );
+end
+
+rule "Verdict HAMLET after DEATH_TOLL_MODERATE"
+when
+    Reply( answer == Answer.DEATH_TOLL_MODERATE )
+then
+    insert( verdictOf( Play.HAMLET ) );
+end
+
+rule "Verdict TIMON_OF_ATHENS after DEATH_TOLL_VERY_LOW"
+when
+    Reply( answer == Answer.DEATH_TOLL_VERY_LOW )
+then
+    insert( verdictOf( Play.TIMON_OF_ATHENS ) );
+end
+
+rule "Verdict KING_JOHN after EXCOMMUNICATION_EXCITING"
+when
+    Reply( answer == Answer.EXCOMMUNICATION_EXCITING )
+then
+    insert( verdictOf( Play.KING_JOHN ) );
+end
+
+rule "Verdict HENRY_V after GOOD_GUYS"
+when
+    Reply( answer == Answer.GOOD_GUYS )
+then
+    insert( verdictOf( Play.HENRY_V ) );
+end
+
+rule "Verdict RICHARD_III after BAD_BOYS"
+when
+    Reply( answer == Answer.BAD_BOYS )
+then
+    insert( verdictOf( Play.RICHARD_III ) );
+end
+
+rule "Verdict HENRY_IV after COMING_OF_AGE"
+when
+    Reply( answer == Answer.COMING_OF_AGE )
+then
+    insert( verdictOf( Play.HENRY_IV ) );
+end
+
+rule "Verdict HENRY_VI after LOTS_OF_BATTLES"
+when
+    Reply( answer == Answer.LOTS_OF_BATTLES )
+then
+    insert( verdictOf( Play.HENRY_VI ) );
+end
+
+rule "Verdict THE_COMEDY_OF_ERRORS after TWINS_SOUND_FUN"
+when
+    Reply( answer == Answer.TWINS_SOUND_FUN )
+then
+    insert( verdictOf( Play.THE_COMEDY_OF_ERRORS ) );
+end
+
+rule "Verdict TWELFTH_NIGHT after TWINS_ARE_AWESOME"
+when
+    Reply( answer == Answer.TWINS_ARE_AWESOME )
+then
+    insert( verdictOf( Play.TWELFTH_NIGHT ) );
+end
+
+rule "Verdict THE_TEMPEST after ILLUSION"
+when
+    Reply( answer == Answer.ILLUSION )
+then
+    insert( verdictOf( Play.THE_TEMPEST ) );
+end
+
+rule "Verdict A_MIDSUMMER_NIGHTS_DREAM after FAIRIES"
+when
+    Reply( answer == Answer.FAIRIES )
+then
+    insert( verdictOf( Play.A_MIDSUMMER_NIGHTS_DREAM ) );
+end
+
+rule "Verdict THE_WINTERS_TALE after MIRACLES"
+when
+    Reply( answer == Answer.MIRACLES )
+then
+    insert( verdictOf( Play.THE_WINTERS_TALE ) );
+end
+
+rule "Verdict THE_MERCHANT_OF_VENICE after CITY_INSTEAD"
+when
+    Reply( answer == Answer.CITY_INSTEAD )
+then
+    insert( verdictOf( Play.THE_MERCHANT_OF_VENICE ) );
+end
+
+rule "Verdict LOVES_LABOURS_LOST after OVER_EDUCATED"
+when
+    Reply( answer == Answer.OVER_EDUCATED )
+then
+    insert( verdictOf( Play.LOVES_LABOURS_LOST ) );
+end
+
+rule "Verdict AS_YOU_LIKE_IT after SHEPHERDS"
+when
+    Reply( answer == Answer.SHEPHERDS )
+then
+    insert( verdictOf( Play.AS_YOU_LIKE_IT ) );
+end
+
+rule "Verdict THE_TWO_GENTLEMEN_OF_VERONA after BANDITS"
+when
+    Reply( answer == Answer.BANDITS )
+then
+    insert( verdictOf( Play.THE_TWO_GENTLEMEN_OF_VERONA ) );
+end
+
+rule "Verdict THE_TAMING_OF_THE_SHREW after BRING_IT_ON"
+when
+    Reply( answer == Answer.BRING_IT_ON )
+then
+    insert( verdictOf( Play.THE_TAMING_OF_THE_SHREW ) );
+end
+
+rule "Verdict MUCH_ADO_ABOUT_NOTHING after JUST_ARGUMENTATIVE"
+when
+    Reply( answer == Answer.JUST_ARGUMENTATIVE )
+then
+    insert( verdictOf( Play.MUCH_ADO_ABOUT_NOTHING ) );
+end
+
+rule "Verdict MEASURE_FOR_MEASURE after MAYBE_A_NUN"
+when
+    Reply( answer == Answer.MAYBE_A_NUN )
+then
+    insert( verdictOf( Play.MEASURE_FOR_MEASURE ) );
+end
+
+rule "Verdict ALLS_WELL_THAT_ENDS_WELL after NO_NUN"
+when
+    Reply( answer == Answer.NO_NUN )
+then
+    insert( verdictOf( Play.ALLS_WELL_THAT_ENDS_WELL ) );
+end
+
+rule "Verdict THE_MERRY_WIVES_OF_WINDSOR after MARRIED"
+when
+    Reply( answer == Answer.MARRIED )
+then
+    insert( verdictOf( Play.THE_MERRY_WIVES_OF_WINDSOR ) );
+end
+
+rule "Verdict ROMEO_AND_JULIET after IMMATURE_LOVE"
+when
+    Reply( answer == Answer.IMMATURE_LOVE )
+then
+    insert( verdictOf( Play.ROMEO_AND_JULIET ) );
+end
+
+rule "Verdict ANTONY_AND_CLEOPATRA after MATURE_LOVE"
+when
+    Reply( answer == Answer.MATURE_LOVE )
+then
+    insert( verdictOf( Play.ANTONY_AND_CLEOPATRA ) );
+end
+
+rule "Verdict OTHELLO after JEALOUS_OBSESSION"
+when
+    Reply( answer == Answer.JEALOUS_OBSESSION )
+then
+    insert( verdictOf( Play.OTHELLO ) );
+end
+
+rule "Verdict CORIOLANUS after MUM"
+when
+    Reply( answer == Answer.MUM )
+then
+    insert( verdictOf( Play.CORIOLANUS ) );
+end
+
+rule "Verdict KING_LEAR after DAD"
+when
+    Reply( answer == Answer.DAD )
+then
+    insert( verdictOf( Play.KING_LEAR ) );
+end
+
+rule "Verdict JULIUS_CAESAR after FRIENDS"
+when
+    Reply( answer == Answer.FRIENDS )
+then
+    insert( verdictOf( Play.JULIUS_CAESAR ) );
+end
+
+rule "Verdict MACBETH after SIGNIFICANT_OTHER"
+when
+    Reply( answer == Answer.SIGNIFICANT_OTHER )
+then
+    insert( verdictOf( Play.MACBETH ) );
+end
+
+rule "Verdict RICHARD_II after EVERYONE_HATES_ME"
+when
+    Reply( answer == Answer.EVERYONE_HATES_ME )
+then
+    insert( verdictOf( Play.RICHARD_II ) );
+end
+
+rule "Verdict PERICLES after SHIPWRECKS_AND_PIRATES"
+when
+    Reply( answer == Answer.SHIPWRECKS_AND_PIRATES )
+then
+    insert( verdictOf( Play.PERICLES ) );
+end
+
+rule "Verdict THE_TWO_NOBLE_KINSMEN after CHAUCER_Y"
+when
+    Reply( answer == Answer.CHAUCER_Y )
+then
+    insert( verdictOf( Play.THE_TWO_NOBLE_KINSMEN ) );
+end
+
+// 5. Screen handling
+
+rule "Present screen"
+when
+    $screen : GuiState( selection == null )
+then
+    java.util.List chosen = showScreen( $screen, ui );
+    modify( $screen ) { setSelection( chosen ) }
+end
+
+rule "Record reply"
+when
+    $screen : GuiState( selection != null )
+    $answer : Answer() from $screen.selection
+then
+    Reply reply = new Reply();
+    reply.setQuestion( $screen.getQuestion() );
+    reply.setAnswer( $answer );
+    insert( reply );
+end
+
+rule "Announce verdict"
+when
+    Verdict( $play : play )
+then
+    GuiState screen = radioScreen( Question.VERDICT,
+            Arrays.asList( Answer.START_AGAIN, Answer.NOT_CONVINCED, Answer.QUIT ) );
+    screen.setHeadline( $play.getTitle() );
+    screen.setDetails( $play.getBlurb() );
+    screen.setPreselected( Answer.START_AGAIN );
+    insert( screen );
+end
+
+rule "Start again"
+when
+    Reply( answer == Answer.START_AGAIN )
+then
+    forgetEverything( kcontext.getKieRuntime() );
+end
+
+rule "Quit"
+when
+    Reply( answer == Answer.QUIT )
+then
+    ui.close();
+end
